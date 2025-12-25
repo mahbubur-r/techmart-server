@@ -34,11 +34,11 @@ async function run() {
 
         // Send the info to the db
         const db = client.db('techmartDB');
-        const coursesCollection = db.collection('courses');
+        const productsCollection = db.collection('products');
         // login users
         const usersCollection = db.collection('users')
-        const addNewCoursesCollection = db.collection('add_new_courses')
-        const enrolledCoursesCollection = db.collection('enrolledCourses')
+        const addedProductsCollection = db.collection('added_products')
+        const ordersCollection = db.collection('orders')
 
         // login users API from login 
         app.post('/users', async (req, res) => {
@@ -56,9 +56,16 @@ async function run() {
             }
         })
 
+        // get user by email
+        app.get('/users/:email', async (req, res) => {
+            const email = req.params.email;
+            const query = { email: email };
+            const result = await usersCollection.findOne(query);
+            res.send(result);
+        })
 
         // Read-search or find data from db
-        app.get('/courses', async (req, res) => {
+        app.get('/products', async (req, res) => {
             // const projectFields = {_id: 0, title: 1,category: 1,description:1 }
             // sort 1 or -1, limit(5), 
             // const cursor = productCollection.find().sort({price_min: -1}).skip(2).limit(5).project(projectFields);
@@ -69,162 +76,161 @@ async function run() {
             //     query.email = email;
             // }
             // const cursor = productCollection.find(query);
-            const cursor = coursesCollection.find();
+            const cursor = productsCollection.find();
             const result = await cursor.toArray();
             res.send(result)
         })
 
-        // Top Courses API
-        app.get('/top-courses', async (req, res) => {
-            // const cursor = coursesCollection.find().sort({ created_at: -1 }).limit(6);
-            // const cursor = coursesCollection.find().sort({ ratingAvg: -1 }).limit(6);
-            const cursor = coursesCollection.find().sort({ ratingAvg: -1 }).limit(6);
+        // Top Products API
+        app.get('/top-products', async (req, res) => {
+            // const cursor = productsCollection.find().sort({ created_at: -1 }).limit(6);
+            // const cursor = productsCollection.find().sort({ ratingAvg: -1 }).limit(6);
+            const cursor = productsCollection.find().sort({ ratingAvg: -1 }).limit(6);
             const result = await cursor.toArray();
             res.send(result);
         })
 
         // Read-search or find by ID
-        app.get('/courses/:id', async (req, res) => {
+        app.get('/products/:id', async (req, res) => {
             const id = req.params.id;
             const query = { _id: new ObjectId(id) }
-            const result = await coursesCollection.findOne(query);
+            const result = await productsCollection.findOne(query);
             res.send(result);
         })
 
         // Post--send data to db 
-        app.post('/courses', async (req, res) => {
-            const newCourse = req.body;
-            const result = await coursesCollection.insertOne(newCourse);
+        app.post('/products', async (req, res) => {
+            const newProduct = req.body;
+            const result = await productsCollection.insertOne(newProduct);
             res.send(result)
         })
         // Update db data
-        app.patch('/courses/:id', async (req, res) => {
+        app.patch('/products/:id', async (req, res) => {
             const id = req.params.id;
-            const updatedCourse = req.body;
+            const updatedProduct = req.body;
             const query = { _id: new ObjectId(id) }
-            const update = { $set: { name: updatedCourse.name, price: updatedCourse.price } }
-            const result = await coursesCollection.updateOne(query, update)
+            const update = { $set: { name: updatedProduct.name, price: updatedProduct.price } }
+            const result = await productsCollection.updateOne(query, update)
             res.send(result)
         })
-        // MY ADDED COURSES RELATED API
-        // add new course related API
-        app.post('/add_new_courses', async (req, res) => {
-            const addNewCourse = req.body;
-            const result = await addNewCoursesCollection.insertOne(addNewCourse);
+        // MY ADDED PRODUCTS RELATED API
+        // add new product related API
+        app.post('/added_products', async (req, res) => {
+            const addNewProduct = req.body;
+            const result = await addedProductsCollection.insertOne(addNewProduct);
             res.send(result)
         })
-        // find new course related API
-        app.get('/add_new_courses', async (req, res) => {
+        // find new product related API
+        app.get('/added_products', async (req, res) => {
             const email = req.query.email;
             const query = {};
             if (email) {
                 query.email = email;
             }
-            const cursor = addNewCoursesCollection.find(query);
-            // const cursor = addNewCoursesCollection.find();
+            const cursor = addedProductsCollection.find(query);
+            // const cursor = addedProductsCollection.find();
             const result = await cursor.toArray();
             res.send(result);
         })
-        // find new course related API by ID
-        app.get('/add_new_courses/:id', async (req, res) => {
+        // find new product related API by ID
+        app.get('/added_products/:id', async (req, res) => {
             const id = req.params.id;
             console.log("Received ID:", id);
             const query = { _id: new ObjectId(id) }
-            const result = await addNewCoursesCollection.findOne(query);
+            const result = await addedProductsCollection.findOne(query);
             res.send(result);
         })
 
-        app.delete('/add_new_courses/:id', async (req, res) => {
+        app.delete('/added_products/:id', async (req, res) => {
             const id = req.params.id;
             const query = { _id: new ObjectId(id) }
-            const result = await addNewCoursesCollection.deleteOne(query);
+            const result = await addedProductsCollection.deleteOne(query);
             res.send(result);
         })
 
-        app.put("/add_new_courses/:id", async (req, res) => {
+        app.put("/added_products/:id", async (req, res) => {
             try {
                 const id = req.params.id;
-                const updatedCourse = req.body;
+                const updatedProduct = req.body;
 
                 const query = { _id: new ObjectId(id) };
 
                 const updateDoc = {
                     $set: {
-                        title: updatedCourse.title,
-                        description: updatedCourse.description,
-                        price: updatedCourse.price,
-                        duration: updatedCourse.duration,
-                        category: updatedCourse.category,
-                        image: updatedCourse.image,
+                        title: updatedProduct.title,
+                        description: updatedProduct.description,
+                        price: updatedProduct.price,
+                        category: updatedProduct.category,
+                        image: updatedProduct.image,
                     },
                 };
 
-                const result = await addNewCoursesCollection.updateOne(query, updateDoc);
+                const result = await addedProductsCollection.updateOne(query, updateDoc);
 
                 res.send(result);
             } catch (error) {
-                console.error("Error updating course:", error);
-                res.status(500).send({ message: "Error updating course", error });
+                console.error("Error updating product:", error);
+                res.status(500).send({ message: "Error updating product", error });
             }
         });
 
-        // --------------ENROLLED DATA API START HERE-------------------
+        // --------------ORDER DATA API START HERE-------------------
 
-        // Add a course to enrolled list
-        app.post('/enrolledCourses', async (req, res) => {
-            const enrolledData = req.body;
-            const result = await enrolledCoursesCollection.insertOne(enrolledData);
+        // Add a product to orders list
+        app.post('/orders', async (req, res) => {
+            const orderData = req.body;
+            const result = await ordersCollection.insertOne(orderData);
             res.send(result);
         });
-        app.get('/enrolledCourses', async (req, res) => {
-            const cursor = enrolledCoursesCollection.find()
+        app.get('/orders', async (req, res) => {
+            const cursor = ordersCollection.find()
             const result = await cursor.toArray();
             res.send(result);
         })
 
-        // Get enrolled courses by ID
-        app.get('/enrolledCourses/:id', async (req, res) => {
+        // Get orders by ID
+        app.get('/orders/:id', async (req, res) => {
             const id = req.params.id;
             console.log("Received ID:", id);
             const query = { _id: new ObjectId(id) }
-            const result = await enrolledCoursesCollection.findOne(query);
+            const result = await ordersCollection.findOne(query);
             res.send(result);
         })
-        // Get enrolled courses by user email
-        app.get('/enrolledCourses/user/:email', async (req, res) => {
+        // Get orders by user email
+        app.get('/orders/user/:email', async (req, res) => {
             const email = req.params.email;
 
             try {
-                const cursor = enrolledCoursesCollection.find({ userEmail: email });
+                const cursor = ordersCollection.find({ userEmail: email });
                 const result = await cursor.toArray();
                 res.send(result);
             } catch (err) {
                 console.error(err);
-                res.status(500).send({ error: "Failed to fetch courses for user" });
+                res.status(500).send({ error: "Failed to fetch orders for user" });
             }
         });
 
-        app.delete('/enrolledCourses/:id', async (req, res) => {
+        app.delete('/orders/:id', async (req, res) => {
             const id = req.params.id;
 
             try {
-                const result = await enrolledCoursesCollection.deleteOne({ _id: id });
+                const result = await ordersCollection.deleteOne({ _id: id });
                 if (result.deletedCount === 0) {
-                    return res.status(404).send({ error: "Course not found" });
+                    return res.status(404).send({ error: "Order not found" });
                 }
-                res.send({ success: true, message: "Course removed successfully" });
+                res.send({ success: true, message: "Order removed successfully" });
             } catch (err) {
                 console.error(err);
-                res.status(500).send({ error: "Failed to remove the course" });
+                res.status(500).send({ error: "Failed to remove the order" });
             }
         });
 
-        // ENROLLED DATA API END HERE--------------------------------
+        // ORDER DATA API END HERE--------------------------------
         // Delete db data
-        app.delete('/courses/:id', async (req, res) => {
+        app.delete('/products/:id', async (req, res) => {
             const id = req.params.id;
             const query = { _id: new ObjectId(id) }
-            const result = await coursesCollection.deleteOne(query);
+            const result = await productsCollection.deleteOne(query);
             res.send(result);
         })
 
